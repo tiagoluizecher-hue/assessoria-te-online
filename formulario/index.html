@@ -104,29 +104,6 @@
   <div class="risco"></div>
 </header>
 
-<!-- Tela do código -->
-<main id="tela-codigo">
-  <section class="cartao">
-    <h2>Vamos começar</h2>
-    <p class="sub">Este formulário é pessoal e leva uns 5 a 8 minutos. Digita o código que o Tiago te mandou (algo como TEF-XXXX-XXXX).</p>
-    <div id="erro-codigo" class="alerta erro oculto" role="alert"></div>
-    <label class="campo"><span>Seu código</span>
-      <input type="text" id="input-codigo" autocomplete="off" autocapitalize="characters"
-             spellcheck="false" placeholder="TEF-XXXX-XXXX">
-    </label>
-    <button type="button" class="btn btn-vermelho" id="btn-codigo">Abrir meu formulário</button>
-    <p class="dica" style="margin-top:12px">O código vale uma única vez. Se der erro, confere se copiaste certinho ou pede um novo pro Tiago no WhatsApp.</p>
-  </section>
-</main>
-
-<!-- Carregando -->
-<main id="tela-carregando" class="oculto">
-  <section class="cartao centro">
-    <div class="girando" aria-hidden="true"></div>
-    <p>Conferindo teu código…</p>
-  </section>
-</main>
-
 <!-- Formulário -->
 <div id="tela-form" class="oculto">
   <div id="barra-progresso">
@@ -162,7 +139,7 @@
         </div>
         <span class="rotulo">Sexo</span>
         <div class="chips" id="chips-sexo"></div>
-        <label class="campo"><span>E-mail</span>
+        <label class="campo"><span>E-mail <span class="obrig">*</span></span>
           <input type="email" data-bind="cadastro.email" autocomplete="email" placeholder="voce@email.com"></label>
         <div class="linha2">
           <label class="campo"><span>Cidade</span>
@@ -384,7 +361,7 @@ function estadoInicial() {
 }
 var S = estadoInicial();
 var fotos = { frente:null, costas:null, direita:null, esquerda:null };
-var codigoAtual = "";
+var DRAFT_KEY = "te-form-draft:publico";
 var abertoEm = 0;
 var sb = null;
 try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sb = null; }
@@ -415,12 +392,12 @@ var draftTimer = null;
 function salvarRascunho() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(function () {
-    try { localStorage.setItem("te-form-draft:" + codigoAtual, JSON.stringify(S)); } catch (e) {}
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(S)); } catch (e) {}
   }, 300);
 }
 function restaurarRascunho() {
   try {
-    var raw = localStorage.getItem("te-form-draft:" + codigoAtual);
+    var raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return false;
     var d = JSON.parse(raw), base = estadoInicial();
     ["cadastro", "rotina", "anamnese", "consents"].forEach(function (k) {
@@ -432,7 +409,7 @@ function restaurarRascunho() {
   } catch (e) { return false; }
 }
 function apagarRascunho() {
-  try { localStorage.removeItem("te-form-draft:" + codigoAtual); } catch (e) {}
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
 }
 
 /* ---------- componentes ---------- */
@@ -701,6 +678,7 @@ function aoMudar(salvar) {
     !!String(S.cadastro.name || "").trim(),
     !!S.cadastro.birth_date,
     !!String(S.cadastro.whatsapp || "").trim(),
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(S.cadastro.email || "").trim()),
     !!S.cadastro.objective,
     S.cadastro.weekly_frequency !== null,
     S.parq.every(function (v) { return v !== null; }),
@@ -709,7 +687,7 @@ function aoMudar(salvar) {
   var pct = Math.round(obrig.filter(Boolean).length / obrig.length * 100);
   $("progresso-barra").style.width = pct + "%";
   $("progresso-texto").textContent = pct + "%";
-  if (salvar !== false && codigoAtual) salvarRascunho();
+  if (salvar !== false) salvarRascunho();
 }
 
 /* ---------- foto: comprime pra máx. 1280px, JPEG 0.72 ---------- */
@@ -772,8 +750,8 @@ function validar() {
     marca("cadastro.birth_date", "Data de nascimento (confere se está certa)");
   if (!whatsappValido(S.cadastro.whatsapp))
     marca("cadastro.whatsapp", "WhatsApp com DDD (ex.: 54 99999-9999)");
-  if (S.cadastro.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.cadastro.email.trim()))
-    marca("cadastro.email", "E-mail (parece incompleto — ou deixa em branco)");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(S.cadastro.email || "").trim()))
+    marca("cadastro.email", "E-mail válido (obrigatório — é por ele que evitamos envio duplicado)");
   if (!S.cadastro.objective) erros.push("Objetivo principal (seção 1)");
   if (S.cadastro.weekly_frequency === null) erros.push("Quantas vezes por semana você pretende treinar (seção 1)");
   if (!S.parq.every(function (v) { return v !== null; }))
@@ -846,66 +824,26 @@ function montarPayload() {
   };
 }
 
-/* ---------- fluxo do código ---------- */
+/* ---------- abertura direta (sem código, decisão 30/12/2026) ---------- */
 function mostrar(tela) {
-  ["tela-codigo", "tela-carregando", "tela-form", "tela-sucesso"].forEach(function (id) {
+  ["tela-form", "tela-sucesso"].forEach(function (id) {
     $(id).classList.toggle("oculto", id !== tela);
   });
   window.scrollTo(0, 0);
 }
-function erroCodigo(msg) {
-  var el = $("erro-codigo");
-  el.textContent = msg; el.classList.remove("oculto");
-  mostrar("tela-codigo");
-}
 var formularioMontado = false;
-function abrirFormulario(info) {
+function abrirFormulario() {
   var tinhaRascunho = restaurarRascunho();
-  if (info && info.modality && !S.cadastro.modality) {
-    var m = String(info.modality).toLowerCase();
-    if (m.indexOf("presencial") >= 0) S.cadastro.modality = "presencial";
-    else if (m.indexOf("online") >= 0 || m.indexOf("assessoria") >= 0)
-      S.cadastro.modality = "assessoria_online";
-  }
   if (!formularioMontado) { montarFormulario(); formularioMontado = true; }
   else { ligarInputs(document); pintarTudo(); }
-  var saud = $("saudacao"), partes = [];
-  if (info && info.label) partes.push("Formulário de <strong>" +
-    String(info.label).replace(/[<>&"]/g, "") + "</strong>.");
-  if (tinhaRascunho) partes.push("Recuperamos teu rascunho salvo neste celular — confere e continua de onde parou. As fotos, se tinha enviado alguma, precisam ser anexadas de novo.");
-  if (partes.length) { saud.innerHTML = partes.join(" "); saud.classList.remove("oculto"); }
+  var saud = $("saudacao");
+  saud.innerHTML = tinhaRascunho
+    ? "Recuperamos teu rascunho salvo neste celular — confere e continua de onde parou. As fotos, se tinha anexado alguma, precisam ser anexadas de novo."
+    : "Leva uns 5 a 8 minutos. Preenche com calma: o rascunho fica salvo neste celular.";
+  saud.classList.remove("oculto");
   abertoEm = Date.now();
   mostrar("tela-form");
 }
-function validarCodigo(codigo) {
-  codigo = String(codigo || "").trim().toUpperCase();
-  if (!codigo) { erroCodigo("Digita o código que o Tiago te mandou pra abrir o formulário."); return; }
-  if (!sb) {
-    erroCodigo("Não consegui carregar o formulário agora (falha de conexão). Confere tua internet e tenta de novo.");
-    return;
-  }
-  mostrar("tela-carregando");
-  sb.rpc("form_validate_code", { p_code: codigo }).then(function (res) {
-    if (res.error) {
-      erroCodigo("Não consegui conferir teu código agora. Confere tua internet e tenta de novo em instantes.");
-      return;
-    }
-    var info = res.data || {};
-    if (!info.valid) {
-      erroCodigo("Esse código não é válido — pode estar digitado errado, já ter sido usado ou ter expirado. " +
-        "Confere o código ou pede um novo pro Tiago no WhatsApp.");
-      return;
-    }
-    codigoAtual = codigo;
-    abrirFormulario(info);
-  }).catch(function () {
-    erroCodigo("Não consegui conferir teu código agora. Confere tua internet e tenta de novo em instantes.");
-  });
-}
-$("btn-codigo").addEventListener("click", function () { validarCodigo($("input-codigo").value); });
-$("input-codigo").addEventListener("keydown", function (e) {
-  if (e.key === "Enter") validarCodigo(this.value);
-});
 
 /* ---------- envio ---------- */
 $("form").addEventListener("submit", function (e) {
@@ -932,7 +870,7 @@ $("form").addEventListener("submit", function (e) {
   }
   var btn = $("btn-enviar");
   btn.disabled = true; btn.textContent = "Enviando… não fecha a página";
-  sb.rpc("form_submit", { p_code: codigoAtual, p_payload: montarPayload() })
+  sb.rpc("form_submit_public", { p_payload: montarPayload(), p_honeypot: $("hp-website").value || "" })
     .then(function (res) {
       if (res.error) throw res.error;
       apagarRascunho();
@@ -940,7 +878,14 @@ $("form").addEventListener("submit", function (e) {
     })
     .catch(function (err) {
       btn.disabled = false; btn.textContent = "Enviar meu cadastro";
-      var detalhe = err && err.message ? " (" + err.message + ")" : "";
+      var msg = err && err.message ? err.message : "";
+      if (msg.indexOf("email_ja_pendente") >= 0) {
+        caixaErro.textContent = "Já recebemos um formulário com esse e-mail e ele está aguardando a revisão do Tiago — não precisa enviar de novo. Se precisar corrigir algo, chama o Tiago no WhatsApp.";
+        caixaErro.classList.remove("oculto");
+        caixaErro.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      var detalhe = msg ? " (" + msg + ")" : "";
       caixaErro.textContent = "Não consegui enviar agora" + detalhe +
         ". Teu rascunho continua salvo neste celular — confere a internet e tenta de novo. " +
         "Se persistir, chama o Tiago no WhatsApp.";
@@ -949,15 +894,7 @@ $("form").addEventListener("submit", function (e) {
     });
 });
 
-/* código vindo no link (?codigo=TEF-XXXX-XXXX) */
-(function () {
-  var params = new URLSearchParams(window.location.search);
-  var codigo = params.get("codigo") || params.get("code") || "";
-  if (codigo) {
-    $("input-codigo").value = codigo.trim().toUpperCase();
-    validarCodigo(codigo);
-  }
-})();
+abrirFormulario();
 </script>
 </body>
 </html>
