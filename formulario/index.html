@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Cadastro e anamnese — Tiago Echer Personal Trainer</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --preto:#111114; --preto2:#1c1c20; --branco:#fff; --fundo:#f4f4f5;
+    --vermelho:#d92323; --vermelho-escuro:#b01a1a; --cinza:#5b5b62;
+    --borda:#dcdce0; --verde:#177245; --amarelo-fundo:#fff7e0; --amarelo-borda:#e3b505;
+    --raio:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--fundo); color:var(--preto); font-size:16px; line-height:1.45}
+  header{background:var(--preto); color:var(--branco); padding:20px 16px 18px; text-align:center}
+  header img{height:72px; width:auto; display:block; margin:0 auto 8px}
+  header h1{margin:0; font-size:1.35rem; letter-spacing:.02em}
+  header p{margin:4px 0 0; color:#c9c9cf; font-size:.92rem}
+  header .risco{width:56px; height:4px; background:var(--vermelho); border-radius:2px; margin:12px auto 0}
+  main{max-width:680px; margin:0 auto; padding:16px 14px 48px}
+  .cartao{background:var(--branco); border:1px solid var(--borda); border-radius:var(--raio);
+          padding:18px 16px; margin:0 0 16px; box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .cartao h2{margin:0 0 4px; font-size:1.12rem; display:flex; align-items:center; gap:9px}
+  .cartao h2 .num{background:var(--vermelho); color:#fff; width:26px; height:26px; flex:0 0 26px;
+          border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:.9rem}
+  .cartao .sub{margin:0 0 14px; color:var(--cinza); font-size:.9rem}
+  label.campo{display:block; margin:0 0 14px}
+  label.campo > span, .rotulo{display:block; font-weight:600; margin-bottom:6px; font-size:.96rem}
+  .obrig{color:var(--vermelho)}
+  .dica{display:block; color:var(--cinza); font-weight:400; font-size:.85rem; margin-top:3px}
+  input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],
+  select,textarea{width:100%; padding:12px; font-size:16px; border:1.5px solid var(--borda);
+          border-radius:10px; background:#fff; color:var(--preto); font-family:inherit}
+  textarea{resize:vertical; min-height:64px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--vermelho); outline-offset:1px; border-color:var(--vermelho)}
+  [aria-invalid=true]{border-color:var(--vermelho) !important; background:#fff5f5}
+  .linha2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media (max-width:420px){.linha2{grid-template-columns:1fr 1fr; gap:10px}}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px}
+  .chip{border:1.5px solid var(--borda); background:#fff; color:var(--preto); border-radius:999px;
+        padding:9px 15px; font-size:.95rem; cursor:pointer; font-family:inherit; min-height:42px}
+  .chip[aria-pressed=true]{background:var(--preto); color:#fff; border-color:var(--preto)}
+  .yn{margin:0 0 14px; padding:12px; border:1px solid var(--borda); border-radius:12px; background:#fbfbfc}
+  .yn .pergunta{font-weight:600; margin-bottom:9px}
+  .yn .botoes{display:flex; gap:8px}
+  .yn button{flex:1; padding:11px; font-size:1rem; font-family:inherit; border-radius:10px;
+        border:1.5px solid var(--borda); background:#fff; cursor:pointer; min-height:46px}
+  .yn button.sim[aria-pressed=true]{background:var(--vermelho); border-color:var(--vermelho); color:#fff; font-weight:700}
+  .yn button.nao[aria-pressed=true]{background:var(--preto); border-color:var(--preto); color:#fff; font-weight:700}
+  .yn .detalhe{margin-top:12px}
+  .yn .detalhe label.campo{margin-bottom:0}
+  .oculto{display:none !important}
+  .alerta{border-radius:12px; padding:13px 14px; margin:0 0 16px; font-size:.95rem}
+  .alerta.erro{background:#fdecec; border:1.5px solid var(--vermelho); color:#7a1010}
+  .alerta.aviso{background:var(--amarelo-fundo); border:1.5px solid var(--amarelo-borda); color:#5c4a00}
+  .alerta ul{margin:6px 0 0; padding-left:20px}
+  .btn{display:block; width:100%; padding:16px; font-size:1.05rem; font-weight:700; font-family:inherit;
+       border:0; border-radius:12px; cursor:pointer; text-align:center; text-decoration:none; min-height:54px}
+  .btn-vermelho{background:var(--vermelho); color:#fff}
+  .btn-vermelho:active{background:var(--vermelho-escuro)}
+  .btn-vermelho:disabled{background:#c9c9cf; cursor:wait}
+  .btn-whats{background:#1faa55; color:#fff; margin-top:14px}
+  .btn-fantasma{background:none; color:var(--cinza); font-weight:600; font-size:.95rem; padding:10px}
+  #barra-progresso{position:sticky; top:0; z-index:10; background:var(--preto); color:#fff;
+       padding:9px 14px; font-size:.85rem; display:flex; align-items:center; gap:10px}
+  #barra-progresso .trilho{flex:1; height:8px; background:#333338; border-radius:4px; overflow:hidden}
+  #barra-progresso .preenche{height:100%; width:0; background:var(--vermelho); border-radius:4px; transition:width .3s}
+  .fotos{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .foto{border:1.5px dashed var(--borda); border-radius:12px; padding:12px; text-align:center; background:#fbfbfc}
+  .foto strong{display:block; margin-bottom:2px}
+  .foto .dica{margin-bottom:10px}
+  .foto img{max-width:100%; max-height:220px; border-radius:8px; display:block; margin:0 auto 10px}
+  .foto label.botao-foto{display:block; background:var(--preto); color:#fff; border-radius:10px;
+       padding:12px 8px; font-weight:700; cursor:pointer; font-size:.95rem}
+  .foto input[type=file]{position:absolute; width:1px; height:1px; opacity:0; overflow:hidden}
+  .foto .remover{background:none; border:0; color:var(--vermelho); font-weight:600; cursor:pointer;
+       padding:8px; font-family:inherit; font-size:.9rem}
+  .consent{display:flex; gap:11px; align-items:flex-start; padding:13px; border:1.5px solid var(--borda);
+       border-radius:12px; margin:0 0 12px; cursor:pointer; background:#fbfbfc}
+  .consent input{width:24px; height:24px; flex:0 0 24px; margin:1px 0 0; accent-color:var(--vermelho)}
+  .consent .opc{color:var(--cinza); font-size:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em}
+  .centro{text-align:center}
+  .sucesso-icone{width:72px; height:72px; margin:8px auto 14px; border-radius:50%; background:var(--verde);
+       color:#fff; font-size:2.2rem; display:flex; align-items:center; justify-content:center}
+  .girando{width:38px; height:38px; margin:26px auto; border:4px solid var(--borda);
+       border-top-color:var(--vermelho); border-radius:50%; animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .hp{position:absolute; left:-9999px; top:-9999px; width:1px; height:1px; overflow:hidden}
+  footer{text-align:center; color:var(--cinza); font-size:.85rem; padding:0 16px 30px}
+  input[type=range]{width:100%; accent-color:var(--vermelho); height:36px}
+  .dor-valor{font-weight:700; color:var(--vermelho)}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo-te-simbolo.png" alt="TE — Tiago Echer">
+  <h1>Cadastro e anamnese</h1>
+  <p>Tiago Echer · Personal Trainer e Assessoria Esportiva</p>
+  <div class="risco"></div>
+</header>
+
+<!-- Tela do código -->
+<main id="tela-codigo">
+  <section class="cartao">
+    <h2>Vamos começar</h2>
+    <p class="sub">Este formulário é pessoal e leva uns 5 a 8 minutos. Digita o código que o Tiago te mandou (algo como TEF-XXXX-XXXX).</p>
+    <div id="erro-codigo" class="alerta erro oculto" role="alert"></div>
+    <label class="campo"><span>Seu código</span>
+      <input type="text" id="input-codigo" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" placeholder="TEF-XXXX-XXXX">
+    </label>
+    <button type="button" class="btn btn-vermelho" id="btn-codigo">Abrir meu formulário</button>
+    <p class="dica" style="margin-top:12px">O código vale uma única vez. Se der erro, confere se copiaste certinho ou pede um novo pro Tiago no WhatsApp.</p>
+  </section>
+</main>
+
+<!-- Carregando -->
+<main id="tela-carregando" class="oculto">
+  <section class="cartao centro">
+    <div class="girando" aria-hidden="true"></div>
+    <p>Conferindo teu código…</p>
+  </section>
+</main>
+
+<!-- Formulário -->
+<div id="tela-form" class="oculto">
+  <div id="barra-progresso">
+    <span id="progresso-texto">0%</span>
+    <div class="trilho"><div class="preenche" id="progresso-barra"></div></div>
+    <span>Rascunho salvo neste celular</span>
+  </div>
+  <main>
+    <div id="saudacao" class="alerta aviso oculto"></div>
+    <form id="form" novalidate autocomplete="on">
+      <!-- honeypot anti-spam: não preencher -->
+      <div class="hp" aria-hidden="true">
+        <label>Não preencha este campo
+          <input type="text" id="hp-website" name="website_url" tabindex="-1" autocomplete="off">
+        </label>
+      </div>
+
+      <!-- 1 Cadastro -->
+      <section class="cartao" id="sec-cadastro">
+        <h2><span class="num">1</span> Cadastro</h2>
+        <p class="sub">Quem é você e o que você procura. Campos com <span class="obrig">*</span> são obrigatórios.</p>
+
+        <label class="campo"><span>Nome completo <span class="obrig">*</span></span>
+          <input type="text" data-bind="cadastro.name" autocomplete="name" placeholder="Ex.: Maria da Silva"></label>
+        <label class="campo"><span>Como você quer ser chamado(a)?</span>
+          <input type="text" data-bind="cadastro.nickname" placeholder="Apelido ou primeiro nome"></label>
+        <div class="linha2">
+          <label class="campo"><span>Data de nascimento <span class="obrig">*</span></span>
+            <input type="date" data-bind="cadastro.birth_date" autocomplete="bday"></label>
+          <label class="campo"><span>WhatsApp (com DDD) <span class="obrig">*</span></span>
+            <input type="tel" data-bind="cadastro.whatsapp" autocomplete="tel" inputmode="tel"
+                   placeholder="(54) 99999-9999"></label>
+        </div>
+        <span class="rotulo">Sexo</span>
+        <div class="chips" id="chips-sexo"></div>
+        <label class="campo"><span>E-mail</span>
+          <input type="email" data-bind="cadastro.email" autocomplete="email" placeholder="voce@email.com"></label>
+        <div class="linha2">
+          <label class="campo"><span>Cidade</span>
+            <input type="text" data-bind="cadastro.city" autocomplete="address-level2" placeholder="Ex.: Caxias do Sul"></label>
+          <label class="campo"><span>UF</span>
+            <select data-bind="cadastro.uf" autocomplete="address-level1">
+              <option value="">Selecione</option>
+            </select></label>
+        </div>
+        <span class="rotulo">Modalidade</span>
+        <div class="chips" id="chips-modalidade"></div>
+        <span class="rotulo">Objetivo principal <span class="obrig">*</span></span>
+        <div class="chips" id="chips-objetivo"></div>
+        <label class="campo"><span>Conta um pouco mais do teu objetivo</span>
+          <textarea data-bind="cadastro.objective_detail" placeholder="Ex.: quero perder uns 8 kg até o verão e voltar a correr sem dor no joelho"></textarea></label>
+        <span class="rotulo">Quantas vezes por semana você pretende treinar? <span class="obrig">*</span></span>
+        <div class="chips" id="chips-frequencia"></div>
+        <span class="rotulo">Tempo por treino</span>
+        <div class="chips" id="chips-tempo"></div>
+      </section>
+
+      <!-- 2 Rotina -->
+      <section class="cartao" id="sec-rotina">
+        <h2><span class="num">2</span> Rotina e equipamentos</h2>
+        <p class="sub">Pra montar um treino que caiba na tua vida e no lugar onde você treina.</p>
+
+        <span class="rotulo">Onde você treina (ou vai treinar)?</span>
+        <div class="chips" id="chips-onde"></div>
+        <span class="rotulo">O que tem disponível lá? <span class="dica">Toca em tudo que tiver.</span></span>
+        <div class="chips" id="chips-equipamentos"></div>
+        <span class="rotulo">Teu nível de experiência</span>
+        <div class="chips" id="chips-experiencia"></div>
+        <label class="campo"><span>Há quanto tempo você treina?</span>
+          <input type="text" data-bind="rotina.training_time" placeholder="Ex.: nunca treinei / 6 meses / 3 anos, com pausas"></label>
+        <div id="yn-personal"></div>
+        <label class="campo"><span>Dias e horários que funcionam pra você</span>
+          <textarea data-bind="rotina.available" placeholder="Ex.: seg, qua e sex de manhã cedo; sábado livre"></textarea></label>
+        <span class="rotulo">Teu trabalho é mais…</span>
+        <div class="chips" id="chips-trabalho"></div>
+        <label class="campo"><span>Outras atividades físicas</span>
+          <textarea data-bind="rotina.other_activities" placeholder="Ex.: corrida 2x por semana, futebol no domingo, pilates…"></textarea></label>
+      </section>
+
+      <!-- 3 Anamnese -->
+      <section class="cartao" id="sec-anamnese">
+        <h2><span class="num">3</span> Anamnese — tua saúde</h2>
+        <p class="sub">Responde com calma e sinceridade: é isso que deixa teu treino seguro. Se não souber algo, deixa em branco — o Tiago confirma contigo depois.</p>
+
+        <div class="linha2">
+          <label class="campo"><span>Altura (cm)</span>
+            <input type="text" data-bind="anamnese.height_cm" inputmode="decimal" placeholder="Ex.: 170"></label>
+          <label class="campo"><span>Peso atual (kg)</span>
+            <input type="text" data-bind="anamnese.weight_kg" inputmode="decimal" placeholder="Ex.: 72,5"></label>
+        </div>
+        <label class="campo"><span>Profissão</span>
+          <input type="text" data-bind="anamnese.profession" placeholder="Ex.: professora, motorista, aposentado(a)…"></label>
+        <label class="campo"><span>Quando foi tua última consulta médica?</span>
+          <input type="text" data-bind="anamnese.last_medical_visit" placeholder="Ex.: março de 2026 / faz uns 2 anos / não lembro"></label>
+        <label class="campo"><span>Você tem plano de saúde? Qual?</span>
+          <input type="text" data-bind="anamnese.health_plan" placeholder="Ex.: Unimed / não tenho"></label>
+
+        <div id="yn-cirurgia"></div>
+        <div id="yn-fratura"></div>
+        <div id="yn-cardio"></div>
+
+        <label class="campo"><span>Você sente alguma dor hoje? Onde?</span>
+          <textarea data-bind="anamnese.pain" placeholder="Ex.: lombar ao acordar e joelho direito ao subir escada. Se não tiver dor, deixa em branco."></textarea></label>
+        <div id="bloco-dor" class="oculto">
+          <label class="campo"><span>Intensidade dessa dor: <span class="dor-valor" id="dor-valor">—</span> de 10</span>
+            <input type="range" id="input-dor" min="0" max="10" step="1" value="0">
+            <span class="dica">0 = quase nada · 10 = a pior dor que você já sentiu. Arrasta até o número que combina contigo.</span></label>
+        </div>
+        <label class="campo"><span>Você faz acompanhamento médico de alguma coisa?</span>
+          <textarea data-bind="anamnese.medical_followup" placeholder="Ex.: cardiologista a cada 6 meses / não faço"></textarea></label>
+        <label class="campo"><span>Exames recentes que você tenha feito</span>
+          <textarea data-bind="anamnese.exams" placeholder="Ex.: exame de sangue em janeiro, tudo normal / eletrocardiograma em 2025"></textarea></label>
+        <div id="yn-liberacao"></div>
+
+        <h3 style="margin:20px 0 10px">Patologias</h3>
+        <p class="sub">Um toque em Sim ou Não. O detalhe só abre se for Sim.</p>
+        <div id="yn-hipertensao"></div>
+        <div id="yn-diabetes"></div>
+        <div id="yn-colesterol"></div>
+        <div id="yn-psiquiatrico"></div>
+        <label class="campo"><span>Outras patologias ou condições de saúde</span>
+          <textarea data-bind="anamnese.other_pathologies" placeholder="Ex.: tireoide, asma, hérnia de disco, tendinite…"></textarea></label>
+        <label class="campo"><span>Medicação em uso</span>
+          <textarea data-bind="anamnese.medication" placeholder="Lista tudo que você toma, com a dose se souber. Ex.: losartana 50 mg de manhã; vitamina D. Se não toma nada, escreve “nenhuma”."></textarea></label>
+
+        <h3 style="margin:20px 0 10px">Hábitos</h3>
+        <div class="linha2">
+          <label class="campo"><span>Horas de sono por noite</span>
+            <input type="text" data-bind="anamnese.sleep_hours" inputmode="decimal" placeholder="Ex.: 7"></label>
+          <div>
+            <span class="rotulo">Qualidade do sono</span>
+            <div class="chips" id="chips-sono"></div>
+          </div>
+        </div>
+        <div id="yn-fumante"></div>
+        <div id="yn-estresse"></div>
+        <div id="yn-alcool"></div>
+        <span class="rotulo">Nível de atividade no dia a dia</span>
+        <div class="chips" id="chips-atividade"></div>
+        <label class="campo"><span>Como é tua alimentação, em poucas palavras?</span>
+          <textarea data-bind="anamnese.food" placeholder="Ex.: como de tudo, pulo o café da manhã, muito doce à noite…"></textarea></label>
+        <label class="campo"><span>Algo mais que o Tiago deva saber?</span>
+          <textarea data-bind="anamnese.observations" placeholder="Lesões, medos, preferências, o que você odeia ou adora no treino…"></textarea></label>
+      </section>
+
+      <!-- 4 PAR-Q -->
+      <section class="cartao" id="sec-parq">
+        <h2><span class="num">4</span> PAR-Q</h2>
+        <p class="sub">Sete perguntas rápidas de segurança, usadas no mundo todo antes de começar a treinar. Responde <strong>todas</strong> com Sim ou Não. <span class="obrig">*</span></p>
+        <div id="parq-lista"></div>
+        <div id="parq-alerta" class="alerta aviso oculto" role="status">
+          Você respondeu <strong>Sim</strong> a alguma pergunta. Sem problema — isso só quer dizer que o Tiago vai olhar teu caso com atenção redobrada e pode pedir uma avaliação ou liberação médica antes de intensificar o treino.
+        </div>
+      </section>
+
+      <!-- 5 Fotos -->
+      <section class="cartao" id="sec-fotos">
+        <h2><span class="num">5</span> Fotos posturais</h2>
+        <p class="sub">Quatro fotos de corpo inteiro ajudam o Tiago a avaliar tua postura. São <strong>opcionais</strong> — envia as que conseguir; o que faltar, ele pede depois.</p>
+        <div class="alerta aviso">
+          <strong>Como tirar:</strong> roupa justa ou de treino, pés descalços, fundo liso e boa luz.
+          Celular na altura do quadril, longe o bastante pra aparecer o corpo todo, postura relaxada (sem forçar).
+          Só o Tiago vê essas fotos.
+        </div>
+        <div class="fotos" id="fotos-grade"></div>
+      </section>
+
+      <!-- 6 Consentimentos -->
+      <section class="cartao" id="sec-consent">
+        <h2><span class="num">6</span> Consentimentos</h2>
+        <p class="sub">Quase lá. Lê com calma e marca as caixinhas.</p>
+        <label class="consent">
+          <input type="checkbox" id="consent-lgpd">
+          <span>Autorizo o Tiago Echer a usar meus dados — incluindo os de saúde deste formulário — só para montar meu treino, acompanhar minha evolução e falar comigo sobre o serviço. Sei que posso pedir acesso, correção ou exclusão dos meus dados pelo WhatsApp a qualquer momento. <span class="obrig">*</span></span>
+        </label>
+        <label class="consent">
+          <input type="checkbox" id="consent-truth">
+          <span>Declaro que as respostas são verdadeiras e me comprometo a avisar o Tiago se minha saúde ou medicação mudar. <span class="obrig">*</span></span>
+        </label>
+        <label class="consent">
+          <input type="checkbox" id="consent-photo">
+          <span><span class="opc">Opcional</span><br>Autorizo o uso de fotos da minha evolução em divulgação do trabalho do Tiago. (Mesmo marcando aqui, o uso em divulgação só acontece com o Termo de Imagem assinado.)</span>
+        </label>
+
+        <div id="erro-envio" class="alerta erro oculto" role="alert"></div>
+        <button type="submit" class="btn btn-vermelho" id="btn-enviar">Enviar meu cadastro</button>
+        <p class="dica centro" style="margin-top:10px">Ao enviar, teu código é encerrado. O Tiago revisa tudo antes de qualquer coisa entrar na tua ficha.</p>
+      </section>
+    </form>
+  </main>
+</div>
+
+<!-- Sucesso -->
+<main id="tela-sucesso" class="oculto">
+  <section class="cartao centro">
+    <div class="sucesso-icone" aria-hidden="true">✓</div>
+    <h2 style="justify-content:center">Recebido!</h2>
+    <p>O Tiago revisa e te chama no WhatsApp.<br>Obrigado por preencher com calma — isso faz diferença no teu treino.</p>
+    <a class="btn btn-whats" id="btn-whats" href="https://wa.me/5554999890336?text=Oi%2C%20Tiago!%20Acabei%20de%20enviar%20meu%20cadastro%20e%20anamnese%20pelo%20formul%C3%A1rio." target="_blank" rel="noopener">Chamar o Tiago no WhatsApp</a>
+  </section>
+</main>
+
+<footer>Tiago Echer · Personal Trainer e Assessoria Esportiva<br>Teus dados são usados só para o teu acompanhamento.</footer>
+
+<script>
+"use strict";
+/* Formulário cadastro+anamnese TE — payload v1 (ver CONTRATO.md).
+   Só abre com código por pessoa (uso único), validado no Supabase.
+   Sim/não tri-estado: true / false / null (null = não registrado). */
+var SUPABASE_URL = "https://vkryoosrthncqkttbbcg.supabase.co";
+var SUPABASE_KEY = "sb_publishable_IamdOsD4pQaZN4YsH5ysAw_QR7wZVJl";
+var TEMPO_MINIMO_MS = 15000;
+
+var PARQ_QUESTIONS = [
+  "Algum médico já disse que você tem um problema de coração ou pressão alta E que só deveria fazer atividade física supervisionada por um profissional de saúde?",
+  "Você sente dor no peito quando faz atividade física?",
+  "No último mês, você sentiu dor no peito em repouso (sem estar fazendo atividade física)?",
+  "Você perde o equilíbrio por causa de tontura ou já perdeu a consciência (desmaiou)?",
+  "Você tem algum problema ósseo ou articular (por exemplo, nas costas, no joelho ou no quadril) que poderia piorar com a atividade física?",
+  "Você toma atualmente algum medicamento para pressão arterial ou para o coração?",
+  "Você conhece algum outro motivo pelo qual não deveria fazer atividade física?"
+];
+var PSYCH_SUBTYPES = [
+  ["TA", "TA · ansiedade"], ["TMAD", "TMAD"], ["TD", "TD · depressão"],
+  ["THB", "THB · bipolar"], ["TDAH", "TDAH"], ["TPB", "TPB"], ["TEA", "TEA · autismo"]
+];
+var ACTIVITY_LEVELS = ["Sedentário", "Levemente ativo", "Moderadamente ativo", "Muito ativo", "Atleta"];
+var UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+var FOTO_SLOTS = [
+  ["frente", "Frente", "De frente pra câmera, braços relaxados ao lado do corpo."],
+  ["costas", "Costas", "De costas pra câmera, mesma postura."],
+  ["direita", "Lado direito", "De perfil, lado direito virado pra câmera."],
+  ["esquerda", "Lado esquerdo", "De perfil, lado esquerdo virado pra câmera."]
+];
+
+function estadoInicial() {
+  return {
+    cadastro: { name:"", nickname:"", birth_date:"", sex:"", whatsapp:"", email:"",
+      city:"", uf:"", modality:"", objective:"", objective_detail:"",
+      weekly_frequency:null, session_minutes:null },
+    rotina: { where:"", equipment:[], experience:"", training_time:"",
+      had_trainer:null, available:"", work_type:"", other_activities:"" },
+    anamnese: { height_cm:null, weight_kg:null, profession:"", last_medical_visit:"",
+      surgery:null, surgery_detail:"", fracture:null, fracture_detail:"",
+      cardiovascular:null, cardiovascular_detail:"", health_plan:"",
+      pain:"", pain_intensity:null, medical_followup:"", exams:"", clearance:null,
+      hypertension:{has:null}, diabetes:{has:null, type1:null}, cholesterol:{has:null},
+      psychiatric:{has:null, detail:"", subtypes:[]}, other_pathologies:"",
+      medication:"", sleep_hours:null, sleep_quality:"", smoker:null,
+      cigarettes_per_day:null, stressed:null, alcohol:null, alcohol_frequency:"",
+      alcohol_quantity:"", activity_level:"", food:"", observations:"" },
+    parq: [null,null,null,null,null,null,null],
+    consents: { lgpd:false, truth:false, photo_marketing:false }
+  };
+}
+var S = estadoInicial();
+var fotos = { frente:null, costas:null, direita:null, esquerda:null };
+var codigoAtual = "";
+var abertoEm = 0;
+var sb = null;
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sb = null; }
+
+function $(id) { return document.getElementById(id); }
+function getPath(obj, path) {
+  return path.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, obj);
+}
+function setPath(obj, path, val) {
+  var ks = path.split("."), o = obj;
+  for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+  o[ks[ks.length - 1]] = val;
+}
+function numBR(v) { /* "72,5" -> 72.5 ; "" -> null ; inválido -> NaN */
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return v;
+  var n = Number(String(v).trim().replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : NaN;
+}
+function hojeISO() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+         "-" + String(d.getDate()).padStart(2, "0");
+}
+
+/* ---------- rascunho (sem fotos) ---------- */
+var draftTimer = null;
+function salvarRascunho() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(function () {
+    try { localStorage.setItem("te-form-draft:" + codigoAtual, JSON.stringify(S)); } catch (e) {}
+  }, 300);
+}
+function restaurarRascunho() {
+  try {
+    var raw = localStorage.getItem("te-form-draft:" + codigoAtual);
+    if (!raw) return false;
+    var d = JSON.parse(raw), base = estadoInicial();
+    ["cadastro", "rotina", "anamnese", "consents"].forEach(function (k) {
+      if (d[k]) Object.assign(base[k], d[k]);
+    });
+    if (Array.isArray(d.parq) && d.parq.length === 7) base.parq = d.parq;
+    S = base;
+    return true;
+  } catch (e) { return false; }
+}
+function apagarRascunho() {
+  try { localStorage.removeItem("te-form-draft:" + codigoAtual); } catch (e) {}
+}
+
+/* ---------- componentes ---------- */
+function chips(elId, opcoes, get, set, multi) {
+  var el = $(elId); el.innerHTML = "";
+  opcoes.forEach(function (op) {
+    var valor = Array.isArray(op) ? op[0] : op;
+    var rotulo = Array.isArray(op) ? op[1] : op;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = rotulo;
+    function pinta() {
+      var atual = get();
+      b.setAttribute("aria-pressed", multi ? atual.indexOf(valor) >= 0 : atual === valor);
+    }
+    b.addEventListener("click", function () {
+      if (multi) {
+        var arr = get().slice(), i = arr.indexOf(valor);
+        if (i >= 0) arr.splice(i, 1); else arr.push(valor);
+        set(arr);
+      } else {
+        set(get() === valor ? (typeof valor === "number" ? null : "") : valor);
+      }
+      Array.prototype.forEach.call(el.children, function (c) { c._pinta && c._pinta(); });
+      aoMudar();
+    });
+    b._pinta = pinta; pinta();
+    el.appendChild(b);
+  });
+}
+/* Sim/Não tri-estado: tocar de novo no escolhido volta pra "não respondido" (null). */
+function simNao(elId, pergunta, get, set, detalheHTML) {
+  var el = $(elId);
+  el.className = "yn";
+  el.innerHTML = '<div class="pergunta"></div><div class="botoes">' +
+    '<button type="button" class="sim">Sim</button>' +
+    '<button type="button" class="nao">Não</button></div>' +
+    (detalheHTML ? '<div class="detalhe oculto">' + detalheHTML + "</div>" : "");
+  el.querySelector(".pergunta").textContent = pergunta;
+  var bSim = el.querySelector(".sim"), bNao = el.querySelector(".nao");
+  var detalhe = el.querySelector(".detalhe");
+  function pinta() {
+    var v = get();
+    bSim.setAttribute("aria-pressed", v === true);
+    bNao.setAttribute("aria-pressed", v === false);
+    if (detalhe) detalhe.classList.toggle("oculto", v !== true);
+  }
+  bSim.addEventListener("click", function () { set(get() === true ? null : true); pinta(); aoMudar(); });
+  bNao.addEventListener("click", function () { set(get() === false ? null : false); pinta(); aoMudar(); });
+  el._pinta = pinta; pinta();
+  return el;
+}
+function campoTexto(path, rotulo, placeholder, tipo) {
+  return '<label class="campo"><span>' + rotulo + '</span>' +
+    '<input type="' + (tipo || "text") + '" data-bind="' + path + '" placeholder="' +
+    (placeholder || "") + '"></label>';
+}
+function campoArea(path, rotulo, placeholder) {
+  return '<label class="campo"><span>' + rotulo + '</span>' +
+    '<textarea data-bind="' + path + '" placeholder="' + (placeholder || "") + '"></textarea></label>';
+}
+
+/* campos numéricos digitados como texto */
+var NUMERICOS = {
+  "anamnese.height_cm": function (v) { var n = numBR(v); return n !== null && n > 0 && n < 3 ? Math.round(n * 100) : n; },
+  "anamnese.weight_kg": numBR,
+  "anamnese.sleep_hours": numBR,
+  "anamnese.cigarettes_per_day": function (v) { var n = numBR(v); return n === null ? null : Math.round(n); }
+};
+function ligarInputs(raiz) {
+  (raiz || document).querySelectorAll("[data-bind]").forEach(function (inp) {
+    var path = inp.getAttribute("data-bind");
+    var atual = getPath(S, path);
+    inp.value = atual === null || atual === undefined ? "" :
+      NUMERICOS[path] ? String(atual).replace(".", ",") : String(atual);
+    if (inp._ligado) return;
+    inp._ligado = true;
+    inp.addEventListener("input", function () {
+      var conv = NUMERICOS[path];
+      setPath(S, path, conv ? conv(inp.value) : inp.value);
+      inp.removeAttribute("aria-invalid");
+      aoMudar();
+    });
+  });
+}
+
+function montarFormulario() {
+  var selUF = document.querySelector('[data-bind="cadastro.uf"]');
+  UFS.forEach(function (uf) {
+    var o = document.createElement("option"); o.value = uf; o.textContent = uf;
+    selUF.appendChild(o);
+  });
+
+  chips("chips-sexo", ["Feminino", "Masculino", "Outro", "Prefiro não dizer"],
+    function () { return S.cadastro.sex; }, function (v) { S.cadastro.sex = v; });
+  chips("chips-modalidade",
+    [["assessoria_online", "Assessoria online"], ["presencial", "Presencial"]],
+    function () { return S.cadastro.modality; }, function (v) { S.cadastro.modality = v; });
+  chips("chips-objetivo",
+    ["Emagrecer", "Hipertrofia (ganhar massa)", "Força", "Condicionamento",
+     "Saúde / qualidade de vida", "Outro"],
+    function () { return S.cadastro.objective; }, function (v) { S.cadastro.objective = v; });
+  chips("chips-frequencia", [1, 2, 3, 4, 5, 6, 7].map(function (n) {
+      return [n, n + (n === 1 ? " vez" : " vezes")];
+    }),
+    function () { return S.cadastro.weekly_frequency; },
+    function (v) { S.cadastro.weekly_frequency = v; });
+  chips("chips-tempo", [[30, "30 min"], [45, "45 min"], [60, "1 hora"], [90, "1h30"], [120, "2 horas"]],
+    function () { return S.cadastro.session_minutes; },
+    function (v) { S.cadastro.session_minutes = v; });
+
+  chips("chips-onde", ["Academia", "Casa", "Condomínio", "Ar livre", "Outro"],
+    function () { return S.rotina.where; }, function (v) { S.rotina.where = v; });
+  chips("chips-equipamentos",
+    ["Halteres", "Barra e anilhas", "Máquinas", "Polia / cabos", "Elásticos / miniband",
+     "Peso corporal", "Esteira / bike", "Kettlebell", "Banco", "Outro"],
+    function () { return S.rotina.equipment; },
+    function (v) { S.rotina.equipment = v; }, true);
+  chips("chips-experiencia", ["Iniciante", "Intermediário", "Avançado"],
+    function () { return S.rotina.experience; }, function (v) { S.rotina.experience = v; });
+  chips("chips-trabalho",
+    ["Sentado(a) a maior parte do dia", "Em pé a maior parte do dia", "Esforço físico", "Misto"],
+    function () { return S.rotina.work_type; }, function (v) { S.rotina.work_type = v; });
+  simNao("yn-personal", "Você já teve personal ou assessoria antes?",
+    function () { return S.rotina.had_trainer; },
+    function (v) { S.rotina.had_trainer = v; });
+
+  simNao("yn-cirurgia", "Você já fez alguma cirurgia?",
+    function () { return S.anamnese.surgery; },
+    function (v) { S.anamnese.surgery = v; },
+    campoArea("anamnese.surgery_detail", "Qual cirurgia e quando?", "Ex.: apêndice em 2019; joelho direito em 2023"));
+  simNao("yn-fratura", "Você já teve alguma fratura ou lesão importante?",
+    function () { return S.anamnese.fracture; },
+    function (v) { S.anamnese.fracture = v; },
+    campoArea("anamnese.fracture_detail", "O que foi e quando?", "Ex.: fratura no punho esquerdo em 2021; rompimento de ligamento…"));
+  simNao("yn-cardio", "Você tem ou já teve doença cardiovascular (coração / circulação)?",
+    function () { return S.anamnese.cardiovascular; },
+    function (v) { S.anamnese.cardiovascular = v; },
+    campoArea("anamnese.cardiovascular_detail", "Conta um pouco mais", "Ex.: arritmia acompanhada pelo cardiologista"));
+  simNao("yn-liberacao", "Você tem liberação médica pra fazer atividade física?",
+    function () { return S.anamnese.clearance; },
+    function (v) { S.anamnese.clearance = v; });
+
+  simNao("yn-hipertensao", "Hipertensão (pressão alta)?",
+    function () { return S.anamnese.hypertension.has; },
+    function (v) { S.anamnese.hypertension.has = v; });
+  simNao("yn-diabetes", "Diabetes?",
+    function () { return S.anamnese.diabetes.has; },
+    function (v) { S.anamnese.diabetes.has = v; if (v !== true) S.anamnese.diabetes.type1 = null; },
+    '<div id="yn-diabetes-tipo1"></div>');
+  simNao("yn-diabetes-tipo1", "É diabetes tipo 1?",
+    function () { return S.anamnese.diabetes.type1; },
+    function (v) { S.anamnese.diabetes.type1 = v; });
+  simNao("yn-colesterol", "Colesterol alto?",
+    function () { return S.anamnese.cholesterol.has; },
+    function (v) { S.anamnese.cholesterol.has = v; });
+  simNao("yn-psiquiatrico", "Alguma condição psiquiátrica / de saúde mental?",
+    function () { return S.anamnese.psychiatric.has; },
+    function (v) { S.anamnese.psychiatric.has = v; },
+    '<span class="rotulo">Se souber, toca nas siglas que se aplicam</span>' +
+    '<div class="chips" id="chips-psiquiatrico"></div>' +
+    campoArea("anamnese.psychiatric.detail", "Detalhe (só o que você quiser contar)",
+      "Ex.: ansiedade acompanhada, em tratamento"));
+  chips("chips-psiquiatrico", PSYCH_SUBTYPES,
+    function () { return S.anamnese.psychiatric.subtypes; },
+    function (v) { S.anamnese.psychiatric.subtypes = v; }, true);
+
+  chips("chips-sono", ["Boa", "Regular", "Ruim"],
+    function () { return S.anamnese.sleep_quality; },
+    function (v) { S.anamnese.sleep_quality = v; });
+  simNao("yn-fumante", "Você fuma?",
+    function () { return S.anamnese.smoker; },
+    function (v) { S.anamnese.smoker = v; },
+    campoTexto("anamnese.cigarettes_per_day", "Quantos cigarros por dia, mais ou menos?", "Ex.: 10", "text"));
+  simNao("yn-estresse", "Você se sente estressado(a) com frequência?",
+    function () { return S.anamnese.stressed; },
+    function (v) { S.anamnese.stressed = v; });
+  simNao("yn-alcool", "Você ingere bebida alcoólica?",
+    function () { return S.anamnese.alcohol; },
+    function (v) { S.anamnese.alcohol = v; },
+    campoTexto("anamnese.alcohol_frequency", "Com que frequência?", "Ex.: fins de semana, 2x por semana") +
+    campoTexto("anamnese.alcohol_quantity", "Quanto, mais ou menos?", "Ex.: 2–3 cervejas por vez"));
+  chips("chips-atividade", ACTIVITY_LEVELS,
+    function () { return S.anamnese.activity_level; },
+    function (v) { S.anamnese.activity_level = v; });
+
+  var lista = $("parq-lista"); lista.innerHTML = "";
+  PARQ_QUESTIONS.forEach(function (q, i) {
+    var div = document.createElement("div"); div.id = "parq-" + i;
+    lista.appendChild(div);
+    simNao(div.id, (i + 1) + ". " + q,
+      function () { return S.parq[i]; },
+      function (v) { S.parq[i] = v; });
+  });
+
+  var grade = $("fotos-grade"); grade.innerHTML = "";
+  FOTO_SLOTS.forEach(function (slot) {
+    var chave = slot[0];
+    var div = document.createElement("div");
+    div.className = "foto"; div.id = "foto-" + chave;
+    div.innerHTML = "<strong>" + slot[1] + '</strong><span class="dica">' + slot[2] + "</span>" +
+      '<img class="oculto" alt="Prévia da foto ' + slot[1].toLowerCase() + '">' +
+      '<label class="botao-foto">Tirar / escolher foto' +
+      '<input type="file" accept="image/*" capture="environment"></label>' +
+      '<button type="button" class="remover oculto">Remover foto</button>';
+    var input = div.querySelector("input[type=file]");
+    var img = div.querySelector("img");
+    var remover = div.querySelector(".remover");
+    input.addEventListener("change", function () {
+      var arq = input.files && input.files[0];
+      input.value = "";
+      if (!arq) return;
+      comprimirFoto(arq).then(function (dataUrl) {
+        fotos[chave] = dataUrl;
+        img.src = dataUrl; img.classList.remove("oculto");
+        remover.classList.remove("oculto");
+        div.querySelector(".botao-foto").firstChild.textContent = "Trocar foto";
+      }).catch(function () {
+        alert("Não consegui ler essa foto. Tenta de novo, por favor.");
+      });
+    });
+    remover.addEventListener("click", function () {
+      fotos[chave] = null;
+      img.removeAttribute("src"); img.classList.add("oculto");
+      remover.classList.add("oculto");
+      div.querySelector(".botao-foto").firstChild.textContent = "Tirar / escolher foto";
+    });
+    grade.appendChild(div);
+  });
+
+  $("input-dor").addEventListener("input", function () {
+    S.anamnese.pain_intensity = Number(this.value);
+    $("dor-valor").textContent = this.value;
+    salvarRascunho();
+  });
+
+  [["consent-lgpd", "lgpd"], ["consent-truth", "truth"], ["consent-photo", "photo_marketing"]]
+    .forEach(function (par) {
+      $(par[0]).addEventListener("change", function () {
+        S.consents[par[1]] = this.checked;
+        aoMudar();
+      });
+    });
+
+  ligarInputs(document);
+  pintarTudo();
+}
+
+function pintarTudo() {
+  document.querySelectorAll(".chips .chip").forEach(function (c) { c._pinta && c._pinta(); });
+  document.querySelectorAll(".yn").forEach(function (el) { el._pinta && el._pinta(); });
+  $("consent-lgpd").checked = !!S.consents.lgpd;
+  $("consent-truth").checked = !!S.consents.truth;
+  $("consent-photo").checked = !!S.consents.photo_marketing;
+  if (S.anamnese.pain_intensity !== null && S.anamnese.pain_intensity !== undefined) {
+    $("input-dor").value = S.anamnese.pain_intensity;
+    $("dor-valor").textContent = S.anamnese.pain_intensity;
+  }
+  aoMudar(false);
+}
+
+function aoMudar(salvar) {
+  $("bloco-dor").classList.toggle("oculto", !String(S.anamnese.pain || "").trim());
+  if (!String(S.anamnese.pain || "").trim()) S.anamnese.pain_intensity = null;
+  $("parq-alerta").classList.toggle("oculto", S.parq.indexOf(true) < 0);
+  var obrig = [
+    !!String(S.cadastro.name || "").trim(),
+    !!S.cadastro.birth_date,
+    !!String(S.cadastro.whatsapp || "").trim(),
+    !!S.cadastro.objective,
+    S.cadastro.weekly_frequency !== null,
+    S.parq.every(function (v) { return v !== null; }),
+    !!S.consents.lgpd, !!S.consents.truth
+  ];
+  var pct = Math.round(obrig.filter(Boolean).length / obrig.length * 100);
+  $("progresso-barra").style.width = pct + "%";
+  $("progresso-texto").textContent = pct + "%";
+  if (salvar !== false && codigoAtual) salvarRascunho();
+}
+
+/* ---------- foto: comprime pra máx. 1280px, JPEG 0.72 ---------- */
+function comprimirFoto(arquivo) {
+  function desenha(fonte, w, h) {
+    var escala = Math.min(1, 1280 / Math.max(w, h));
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * escala));
+    canvas.height = Math.max(1, Math.round(h * escala));
+    canvas.getContext("2d").drawImage(fonte, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.72);
+  }
+  if (window.createImageBitmap) {
+    return createImageBitmap(arquivo, { imageOrientation: "from-image" })
+      .then(function (bmp) { var u = desenha(bmp, bmp.width, bmp.height); bmp.close && bmp.close(); return u; })
+      .catch(function () { return viaImg(); });
+  }
+  return viaImg();
+  function viaImg() {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(arquivo), img = new Image();
+      img.onload = function () {
+        try { resolve(desenha(img, img.naturalWidth, img.naturalHeight)); }
+        catch (e) { reject(e); }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("img")); };
+      img.src = url;
+    });
+  }
+}
+
+/* ---------- validação ---------- */
+function whatsappValido(bruto) {
+  var d = String(bruto || "").replace(/\D/g, "");
+  if (d.length === 13 && d.indexOf("55") === 0) d = d.slice(2);
+  if (d.length === 12 && d.indexOf("55") === 0) d = d.slice(2);
+  if (d.length !== 10 && d.length !== 11) return null;
+  var ddd = Number(d.slice(0, 2));
+  if (ddd < 11 || ddd > 99) return null;
+  if (d.length === 11 && d[2] !== "9") return null;
+  return d;
+}
+function nascimentoValido(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return false;
+  var nasc = new Date(iso + "T12:00:00"), hoje = new Date();
+  if (isNaN(nasc) || nasc > hoje) return false;
+  var idade = (hoje - nasc) / (365.25 * 24 * 3600 * 1000);
+  return idade >= 5 && idade <= 100;
+}
+function validar() {
+  var erros = [];
+  function marca(path, msg) {
+    erros.push(msg);
+    var inp = document.querySelector('[data-bind="' + path + '"]');
+    if (inp) inp.setAttribute("aria-invalid", "true");
+  }
+  if (!String(S.cadastro.name || "").trim()) marca("cadastro.name", "Teu nome completo");
+  if (!nascimentoValido(S.cadastro.birth_date))
+    marca("cadastro.birth_date", "Data de nascimento (confere se está certa)");
+  if (!whatsappValido(S.cadastro.whatsapp))
+    marca("cadastro.whatsapp", "WhatsApp com DDD (ex.: 54 99999-9999)");
+  if (S.cadastro.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.cadastro.email.trim()))
+    marca("cadastro.email", "E-mail (parece incompleto — ou deixa em branco)");
+  if (!S.cadastro.objective) erros.push("Objetivo principal (seção 1)");
+  if (S.cadastro.weekly_frequency === null) erros.push("Quantas vezes por semana você pretende treinar (seção 1)");
+  if (!S.parq.every(function (v) { return v !== null; }))
+    erros.push("Todas as 7 perguntas do PAR-Q (seção 4)");
+  ["height_cm", "weight_kg", "sleep_hours", "cigarettes_per_day"].forEach(function (k) {
+    if (typeof S.anamnese[k] === "number" && isNaN(S.anamnese[k]))
+      erros.push("Um número na anamnese ficou ilegível (" + k + ") — confere altura/peso/sono/cigarros");
+  });
+  if (!S.consents.lgpd) erros.push("Autorização de uso dos dados (seção 6)");
+  if (!S.consents.truth) erros.push("Declaração de que as respostas são verdadeiras (seção 6)");
+  return erros;
+}
+
+function montarPayload() {
+  var a = S.anamnese;
+  function txt(v) { return String(v || "").trim(); }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+  return {
+    version: 1,
+    cadastro: {
+      name: txt(S.cadastro.name), nickname: txt(S.cadastro.nickname),
+      birth_date: S.cadastro.birth_date || null, sex: S.cadastro.sex || "",
+      whatsapp: whatsappValido(S.cadastro.whatsapp) || txt(S.cadastro.whatsapp),
+      email: txt(S.cadastro.email), city: txt(S.cadastro.city), uf: S.cadastro.uf || "",
+      modality: S.cadastro.modality || "", objective: S.cadastro.objective || "",
+      objective_detail: txt(S.cadastro.objective_detail),
+      weekly_frequency: S.cadastro.weekly_frequency,
+      session_minutes: S.cadastro.session_minutes
+    },
+    rotina: {
+      where: S.rotina.where || "", equipment: S.rotina.equipment.slice(),
+      experience: S.rotina.experience || "", training_time: txt(S.rotina.training_time),
+      had_trainer: S.rotina.had_trainer, available: txt(S.rotina.available),
+      work_type: S.rotina.work_type || "", other_activities: txt(S.rotina.other_activities)
+    },
+    anamnese: {
+      height_cm: num(a.height_cm), weight_kg: num(a.weight_kg),
+      profession: txt(a.profession), last_medical_visit: txt(a.last_medical_visit),
+      surgery: a.surgery, surgery_detail: a.surgery === true ? txt(a.surgery_detail) : "",
+      fracture: a.fracture, fracture_detail: a.fracture === true ? txt(a.fracture_detail) : "",
+      cardiovascular: a.cardiovascular,
+      cardiovascular_detail: a.cardiovascular === true ? txt(a.cardiovascular_detail) : "",
+      health_plan: txt(a.health_plan),
+      pain: txt(a.pain), pain_intensity: txt(a.pain) ? num(a.pain_intensity) : null,
+      medical_followup: txt(a.medical_followup), exams: txt(a.exams),
+      clearance: a.clearance,
+      hypertension: { has: a.hypertension.has },
+      diabetes: { has: a.diabetes.has, type1: a.diabetes.has === true ? a.diabetes.type1 : null },
+      cholesterol: { has: a.cholesterol.has },
+      psychiatric: {
+        has: a.psychiatric.has,
+        detail: a.psychiatric.has === true ? txt(a.psychiatric.detail) : "",
+        subtypes: a.psychiatric.has === true ? a.psychiatric.subtypes.slice() : []
+      },
+      other_pathologies: txt(a.other_pathologies), medication: txt(a.medication),
+      sleep_hours: num(a.sleep_hours), sleep_quality: a.sleep_quality || "",
+      smoker: a.smoker,
+      cigarettes_per_day: a.smoker === true ? num(a.cigarettes_per_day) : null,
+      stressed: a.stressed, alcohol: a.alcohol,
+      alcohol_frequency: a.alcohol === true ? txt(a.alcohol_frequency) : "",
+      alcohol_quantity: a.alcohol === true ? txt(a.alcohol_quantity) : "",
+      activity_level: a.activity_level || "", food: txt(a.food),
+      observations: txt(a.observations)
+    },
+    parq: S.parq.slice(),
+    parq_date: hojeISO(),
+    consents: { lgpd: true, truth: true, photo_marketing: !!S.consents.photo_marketing },
+    photos: { frente: fotos.frente, costas: fotos.costas,
+              direita: fotos.direita, esquerda: fotos.esquerda }
+  };
+}
+
+/* ---------- fluxo do código ---------- */
+function mostrar(tela) {
+  ["tela-codigo", "tela-carregando", "tela-form", "tela-sucesso"].forEach(function (id) {
+    $(id).classList.toggle("oculto", id !== tela);
+  });
+  window.scrollTo(0, 0);
+}
+function erroCodigo(msg) {
+  var el = $("erro-codigo");
+  el.textContent = msg; el.classList.remove("oculto");
+  mostrar("tela-codigo");
+}
+var formularioMontado = false;
+function abrirFormulario(info) {
+  var tinhaRascunho = restaurarRascunho();
+  if (info && info.modality && !S.cadastro.modality) {
+    var m = String(info.modality).toLowerCase();
+    if (m.indexOf("presencial") >= 0) S.cadastro.modality = "presencial";
+    else if (m.indexOf("online") >= 0 || m.indexOf("assessoria") >= 0)
+      S.cadastro.modality = "assessoria_online";
+  }
+  if (!formularioMontado) { montarFormulario(); formularioMontado = true; }
+  else { ligarInputs(document); pintarTudo(); }
+  var saud = $("saudacao"), partes = [];
+  if (info && info.label) partes.push("Formulário de <strong>" +
+    String(info.label).replace(/[<>&"]/g, "") + "</strong>.");
+  if (tinhaRascunho) partes.push("Recuperamos teu rascunho salvo neste celular — confere e continua de onde parou. As fotos, se tinha enviado alguma, precisam ser anexadas de novo.");
+  if (partes.length) { saud.innerHTML = partes.join(" "); saud.classList.remove("oculto"); }
+  abertoEm = Date.now();
+  mostrar("tela-form");
+}
+function validarCodigo(codigo) {
+  codigo = String(codigo || "").trim().toUpperCase();
+  if (!codigo) { erroCodigo("Digita o código que o Tiago te mandou pra abrir o formulário."); return; }
+  if (!sb) {
+    erroCodigo("Não consegui carregar o formulário agora (falha de conexão). Confere tua internet e tenta de novo.");
+    return;
+  }
+  mostrar("tela-carregando");
+  sb.rpc("form_validate_code", { p_code: codigo }).then(function (res) {
+    if (res.error) {
+      erroCodigo("Não consegui conferir teu código agora. Confere tua internet e tenta de novo em instantes.");
+      return;
+    }
+    var info = res.data || {};
+    if (!info.valid) {
+      erroCodigo("Esse código não é válido — pode estar digitado errado, já ter sido usado ou ter expirado. " +
+        "Confere o código ou pede um novo pro Tiago no WhatsApp.");
+      return;
+    }
+    codigoAtual = codigo;
+    abrirFormulario(info);
+  }).catch(function () {
+    erroCodigo("Não consegui conferir teu código agora. Confere tua internet e tenta de novo em instantes.");
+  });
+}
+$("btn-codigo").addEventListener("click", function () { validarCodigo($("input-codigo").value); });
+$("input-codigo").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") validarCodigo(this.value);
+});
+
+/* ---------- envio ---------- */
+$("form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var caixaErro = $("erro-envio");
+  caixaErro.classList.add("oculto"); caixaErro.innerHTML = "";
+
+  if ($("hp-website").value) { /* honeypot: robô — finge sucesso, não envia nada */
+    apagarRascunho(); mostrar("tela-sucesso"); return;
+  }
+  var erros = validar();
+  if (erros.length) {
+    caixaErro.innerHTML = "<strong>Falta pouquinho:</strong><ul>" +
+      erros.map(function (m) { return "<li>" + m + "</li>"; }).join("") + "</ul>";
+    caixaErro.classList.remove("oculto");
+    caixaErro.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (Date.now() - abertoEm < TEMPO_MINIMO_MS) {
+    caixaErro.textContent = "Quase lá — dá uma conferida nas respostas e toca em enviar de novo em alguns segundos.";
+    caixaErro.classList.remove("oculto");
+    caixaErro.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  var btn = $("btn-enviar");
+  btn.disabled = true; btn.textContent = "Enviando… não fecha a página";
+  sb.rpc("form_submit", { p_code: codigoAtual, p_payload: montarPayload() })
+    .then(function (res) {
+      if (res.error) throw res.error;
+      apagarRascunho();
+      mostrar("tela-sucesso");
+    })
+    .catch(function (err) {
+      btn.disabled = false; btn.textContent = "Enviar meu cadastro";
+      var detalhe = err && err.message ? " (" + err.message + ")" : "";
+      caixaErro.textContent = "Não consegui enviar agora" + detalhe +
+        ". Teu rascunho continua salvo neste celular — confere a internet e tenta de novo. " +
+        "Se persistir, chama o Tiago no WhatsApp.";
+      caixaErro.classList.remove("oculto");
+      caixaErro.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+});
+
+/* código vindo no link (?codigo=TEF-XXXX-XXXX) */
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var codigo = params.get("codigo") || params.get("code") || "";
+  if (codigo) {
+    $("input-codigo").value = codigo.trim().toUpperCase();
+    validarCodigo(codigo);
+  }
+})();
+</script>
+</body>
+</html>
